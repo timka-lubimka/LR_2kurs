@@ -1,60 +1,36 @@
 #include "hash_task.h"
 #include "hash_table.h"
-#include <chrono>
 #include <stdexcept>
 #include <string>
 #include <vector>
-static long long fold(const std::string &key) {
-    if (key.empty() || key.find_first_not_of("0123456789") != std::string::npos) {
-        throw std::runtime_error("Fold key must consist of decimal digits");
+
+void hash_task(std::istream& input, std::ostream& output) {
+    int n;
+    if (!(input >> n) || n < 0) throw std::runtime_error("Expected pair count >= 0");
+    std::vector<std::pair<std::string,std::string>> pairs;
+    for (int i=0;i<n;++i) {
+        std::string key,value;
+        if (!(input >> key >> value)) throw std::runtime_error("Expected key value");
+        pairs.push_back({key,value});
     }
-    long long result = 0;
-    for (size_t i = 0; i < key.size(); i += 3) {
-        result += std::stoll(key.substr(i, 3));
+    HashTable linear(false), doubled(true);
+    for (const auto& pair:pairs) { linear.put(pair.first,pair.second); doubled.put(pair.first,pair.second); }
+    int q;
+    if (!(input >> q) || q<0) throw std::runtime_error("Expected query count >= 0");
+    for (int i=0;i<q;++i) {
+        std::string command,key,value;
+        if (!(input >> command >> key)) throw std::runtime_error("Expected command key");
+        if (command=="SET") {
+            if (!(input >> value)) throw std::runtime_error("Expected value");
+            linear.put(key,value); doubled.put(key,value);
+        } else if (command=="GET") {
+            bool a=linear.get(key,value); std::string other;
+            bool b=doubled.get(key,other);
+            if (a!=b || (a && value!=other)) throw std::runtime_error("Tables disagree");
+            output << (a?value:"NOT_FOUND") << '\n';
+        } else if (command=="DEL") { linear.remove(key); doubled.remove(key); }
+        else throw std::runtime_error("Use SET, GET or DEL");
     }
-    return result;
-}
-void hash_task(std::istream &input, std::ostream &output) {
-    std::string key;
-    if (!(input >> key)) {
-        throw std::runtime_error("Input: decimal key [N more keys]");
-    }
-    auto foldedKey = fold(key);
-    output << "Fold: ";
-    for (size_t i = 0; i < key.size(); i += 3) {
-        output << (i ? "+" : "") << key.substr(i, 3);
-    }
-    output << " = " << foldedKey << '\n';
-    std::vector<std::string> keys{std::to_string(foldedKey)};
-    int count = 0;
-    if (input >> count) {
-        if (count < 0) {
-            throw std::runtime_error("N must be nonnegative");
-        }
-        for (int i = 0; i < count; i++) {
-            std::string key;
-            if (!(input >> key)) {
-                throw std::runtime_error("Missing key");
-            }
-            keys.push_back(std::to_string(fold(key)));
-        }
-    }
-    for (bool useDoubleHash : {false, true}) {
-        HashTable table(useDoubleHash);
-        auto start = std::chrono::steady_clock::now();
-        for (auto &key : keys) {
-            table.add(key);
-        }
-        for (auto &key : keys) {
-            if (!table.contains(key)) {
-                throw std::runtime_error("Hash table lookup failed");
-            }
-        }
-        auto elapsedMicroseconds = std::chrono::duration_cast<std::chrono::microseconds>(
-                                       std::chrono::steady_clock::now() - start)
-                                       .count();
-        output << (useDoubleHash ? "Double hashing" : "Linear probing") << ": count=" << table.count
-               << " collisions=" << table.collisions << " probes=" << table.probes
-               << " time_us=" << elapsedMicroseconds << '\n';
-    }
+    output << "Linear probing: count=" << linear.count << " probes=" << linear.probes << '\n';
+    output << "Double hashing: count=" << doubled.count << " probes=" << doubled.probes << '\n';
 }

@@ -1,9 +1,11 @@
 package main
 
+import "strconv"
+
 // Custom open addressing hash table: expected O(1) operations, amortized resize.
 type HashTable struct {
 	// Ключи и состояния хранятся в массивах из ЛР-1.
-	keys, states              Array
+	keys, values, states      Array
 	count, probes, collisions int
 	double                    bool
 }
@@ -16,14 +18,35 @@ func newHashTable(useDoubleHash bool) *HashTable {
 
 func (table *HashTable) initialize(capacity int) {
 	table.keys = Array{}
+	table.values = Array{}
 	table.states = Array{}
 	for i := 0; i < capacity; i++ {
 		table.keys.addToEnd("")
+		table.values.addToEnd("")
 		table.states.addToEnd("empty")
 	}
 }
 
 func hashKey(key string) uint64 {
+	numeric := key != ""
+	for i := 0; i < len(key); i++ {
+		if key[i] < '0' || key[i] > '9' {
+			numeric = false
+			break
+		}
+	}
+	if numeric {
+		var sum uint64
+		for i := 0; i < len(key); i += 3 {
+			end := i + 3
+			if end > len(key) {
+				end = len(key)
+			}
+			part, _ := strconv.ParseUint(key[i:end], 10, 64)
+			sum += part
+		}
+		return sum
+	}
 	hashValue := uint64(14695981039346656037)
 	for i := 0; i < len(key); i++ {
 		hashValue ^= uint64(key[i])
@@ -80,7 +103,7 @@ func isPrime(n int) bool {
 }
 
 func (table *HashTable) rehash() {
-	oldKeys, oldStates := table.keys, table.states
+	oldKeys, oldValues, oldStates := table.keys, table.values, table.states
 	capacity := len(oldKeys.data)*2 + 1
 	for !isPrime(capacity) {
 		capacity++
@@ -91,24 +114,43 @@ func (table *HashTable) rehash() {
 		state, _ := oldStates.getAt(i)
 		if state == "used" {
 			key, _ := oldKeys.getAt(i)
-			table.add(key)
+			value, _ := oldValues.getAt(i)
+			table.put(key, value)
 		}
 	}
 }
 
 func (table *HashTable) add(key string) bool {
+	if table.contains(key) {
+		return false
+	}
+	return table.put(key, "true")
+}
+
+func (table *HashTable) get(key string) (string, bool) {
+	index, found := table.locate(key)
+	if !found {
+		return "", false
+	}
+	value, _ := table.values.getAt(index)
+	return value, true
+}
+
+func (table *HashTable) put(key, value string) bool {
 	if (table.count+1)*10 >= len(table.keys.data)*7 {
 		table.rehash()
 	}
 	index, found := table.locate(key)
 	if found {
+		table.values.setAt(index, value)
 		return false
 	}
 	if index < 0 {
 		table.rehash()
-		return table.add(key)
+		return table.put(key, value)
 	}
 	table.keys.setAt(index, key)
+	table.values.setAt(index, value)
 	table.states.setAt(index, "used")
 	table.count++
 	return true
@@ -125,6 +167,7 @@ func (table *HashTable) remove(key string) bool {
 		return false
 	}
 	table.keys.setAt(index, "")
+	table.values.setAt(index, "")
 	table.states.setAt(index, "deleted")
 	table.count--
 	return true

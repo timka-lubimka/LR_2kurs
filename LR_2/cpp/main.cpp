@@ -67,7 +67,7 @@ static void runMenu() {
                 right_view(std::cin, std::cout);
                 break;
             case 6:
-                std::cout << "Введите десятичный ключ, количество дополнительных ключей (0, если нет), затем эти ключи:\n";
+                std::cout << "Введите число пар, затем пары ключ значение. Затем число команд и команды SET ключ значение, GET ключ или DEL ключ:\n";
                 hash_task(std::cin, std::cout);
                 break;
             case 7:

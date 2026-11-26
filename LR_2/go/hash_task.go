@@ -1,91 +1,59 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"io"
-	"strconv"
-	"strings"
-	"time"
 )
 
-func fold(key string) (int64, error) {
-	if key == "" {
-		return 0, fmt.Errorf("empty number")
+func hash_task(input io.Reader) error {
+	var n int
+	if _, err := fmt.Fscan(input, &n); err != nil || n < 0 {
+		return fmt.Errorf("expected pair count >= 0")
 	}
-	var sum int64
-	for i := 0; i < len(key); i += 3 {
-		end := i + 3
-		if end > len(key) {
-			end = len(key)
+	linear, doubled := newHashTable(false), newHashTable(true)
+	for i := 0; i < n; i++ {
+		var key, value string
+		if _, err := fmt.Fscan(input, &key, &value); err != nil {
+			return err
 		}
-		for j := i; j < end; j++ {
-			if key[j] < '0' || key[j] > '9' {
-				return 0, fmt.Errorf("fold key must be decimal")
-			}
-		}
-		foldedKey, err := strconv.ParseInt(key[i:end], 10, 64)
-		if err != nil {
-			return 0, err
-		}
-		sum += foldedKey
+		linear.put(key, value)
+		doubled.put(key, value)
 	}
-	return sum, nil
-}
-func hash_task(reader io.Reader) error {
-	in := bufio.NewReader(reader)
-	var key string
-	if _, err := fmt.Fscan(in, &key); err != nil {
-		return err
+	var q int
+	if _, err := fmt.Fscan(input, &q); err != nil || q < 0 {
+		return fmt.Errorf("expected query count >= 0")
 	}
-	foldedKey, err := fold(key)
-	if err != nil {
-		return err
-	}
-	parts := []string{}
-	for i := 0; i < len(key); i += 3 {
-		end := i + 3
-		if end > len(key) {
-			end = len(key)
+	for i := 0; i < q; i++ {
+		var command, key, value string
+		if _, err := fmt.Fscan(input, &command, &key); err != nil {
+			return err
 		}
-		parts = append(parts, key[i:end])
-	}
-	fmt.Printf("Fold: %s = %d\n", strings.Join(parts, "+"), foldedKey)
-	keys := []string{strconv.FormatInt(foldedKey, 10)}
-	var extraCount int
-	if _, err := fmt.Fscan(in, &extraCount); err == nil {
-		if extraCount < 0 {
-			return fmt.Errorf("negative N")
-		}
-		for i := 0; i < extraCount; i++ {
-			var key string
-			if _, err := fmt.Fscan(in, &key); err != nil {
+		switch command {
+		case "SET":
+			if _, err := fmt.Fscan(input, &value); err != nil {
 				return err
 			}
-			foldedValue, err := fold(key)
-			if err != nil {
-				return err
+			linear.put(key, value)
+			doubled.put(key, value)
+		case "GET":
+			value, found := linear.get(key)
+			other, ok := doubled.get(key)
+			if found != ok || (found && value != other) {
+				return fmt.Errorf("tables disagree")
 			}
-			keys = append(keys, strconv.FormatInt(foldedValue, 10))
+			if found {
+				fmt.Println(value)
+			} else {
+				fmt.Println("NOT_FOUND")
+			}
+		case "DEL":
+			linear.remove(key)
+			doubled.remove(key)
+		default:
+			return fmt.Errorf("use SET, GET or DEL")
 		}
 	}
-	for _, useDoubleHash := range []bool{false, true} {
-		table := newHashTable(useDoubleHash)
-		start := time.Now()
-		for _, key := range keys {
-			table.add(key)
-		}
-		for _, key := range keys {
-			if !table.contains(key) {
-				return fmt.Errorf("hash table failure")
-			}
-		}
-		elapsedMicroseconds := time.Since(start).Microseconds()
-		name := "Linear probing"
-		if useDoubleHash {
-			name = "Double hashing"
-		}
-		fmt.Printf("%s: count=%d collisions=%d probes=%d time_us=%d\n", name, table.count, table.collisions, table.probes, elapsedMicroseconds)
-	}
+	fmt.Printf("Linear probing: count=%d probes=%d\n", linear.count, linear.probes)
+	fmt.Printf("Double hashing: count=%d probes=%d\n", doubled.count, doubled.probes)
 	return nil
 }

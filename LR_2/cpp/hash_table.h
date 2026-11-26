@@ -5,6 +5,7 @@
 
 struct HashTable {
     Array keys;
+    Array values;
     Array states;
     size_t count = 0, probes = 0, collisions = 0;
     bool doubleHash;
@@ -17,6 +18,8 @@ struct HashTable {
     static bool prime(int number);
     void rehash();
     bool add(const std::string& key);
+    bool put(const std::string& key, const std::string& value);
+    bool get(const std::string& key, std::string& value);
     bool contains(const std::string& key);
     bool remove(const std::string& key);
 
