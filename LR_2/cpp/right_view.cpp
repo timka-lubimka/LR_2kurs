@@ -1,10 +1,41 @@
 #include "right_view.h"
 #include "../LR-1/cpp/complete_tree.h"
 #include "../LR-1/cpp/queue.h"
-#include <functional>
 #include <stdexcept>
 #include <string>
 #include <vector>
+static void insertValue(TreeNode*& root, int value) {
+    if (root == nullptr) {
+        root = new TreeNode{value};
+        return;
+    }
+    TreeNode* current = root;
+    while (current->value != value) {
+        if (value < current->value) {
+            if (current->left == nullptr) {
+                current->left = new TreeNode{value};
+                return;
+            }
+            current = current->left;
+        } else {
+            if (current->right == nullptr) {
+                current->right = new TreeNode{value};
+                return;
+            }
+            current = current->right;
+        }
+    }
+}
+
+static void clearTree(TreeNode* root) {
+    if (root == nullptr) {
+        return;
+    }
+    clearTree(root->left);
+    clearTree(root->right);
+    delete root;
+}
+
 void right_view(std::istream &input, std::ostream &output) {
     // N followed by N BST insertion keys (no balancing). Uses LR1 TreeNode and queue.
     int count;
@@ -17,16 +48,7 @@ void right_view(std::istream &input, std::ostream &output) {
         if (!(input >> value)) {
             throw std::runtime_error("Missing BST element");
         }
-        TreeNode **current = &root;
-        while (*current) {
-            if ((*current)->value == value) {
-                break;
-            }
-            current = value < (*current)->value ? &(*current)->left : &(*current)->right;
-        }
-        if (!*current) {
-            *current = new TreeNode{value};
-        }
+        insertValue(root, value);
     }
     Queue queue;
     if (root) {
@@ -58,12 +80,5 @@ void right_view(std::istream &input, std::ostream &output) {
         first = false;
     }
     output << '\n';
-    std::function<void(TreeNode *)> clear = [&](TreeNode *current) {
-        if (current) {
-            clear(current->left);
-            clear(current->right);
-            delete current;
-        }
-    };
-    clear(root);
+    clearTree(root);
 }

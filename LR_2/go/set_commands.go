@@ -48,9 +48,11 @@ func set_commands(file, query string) error {
 		return fmt.Errorf("unknown set operation")
 	}
 	items := make([]string, 0, set.count)
-	for _, slot := range set.slots {
-		if slot.used {
-			items = append(items, slot.key)
+	for i := 0; i < len(set.keys.data); i++ {
+		state, _ := set.states.getAt(i)
+		if state == "used" {
+			key, _ := set.keys.getAt(i)
+			items = append(items, key)
 		}
 	}
 	sort.Strings(items)

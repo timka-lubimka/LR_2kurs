@@ -1,18 +1,26 @@
 package main
 
 // Custom open addressing hash table: expected O(1) operations, amortized resize.
-type hashSlot struct {
-	key           string
-	used, deleted bool
-}
 type HashTable struct {
-	slots                     []hashSlot
+	// Ключи и состояния хранятся в массивах из ЛР-1.
+	keys, states              Array
 	count, probes, collisions int
 	double                    bool
 }
 
 func newHashTable(useDoubleHash bool) *HashTable {
-	return &HashTable{slots: make([]hashSlot, 17), double: useDoubleHash}
+	table := &HashTable{double: useDoubleHash}
+	table.initialize(17)
+	return table
+}
+
+func (table *HashTable) initialize(capacity int) {
+	table.keys = Array{}
+	table.states = Array{}
+	for i := 0; i < capacity; i++ {
+		table.keys.addToEnd("")
+		table.states.addToEnd("empty")
+	}
 }
 
 func hashKey(key string) uint64 {
@@ -28,23 +36,24 @@ func (table *HashTable) step(key string) int {
 	if !table.double {
 		return 1
 	}
-	return 1 + int(hashKey("secondary:"+key)%uint64(len(table.slots)-1))
+	return 1 + int(hashKey("secondary:"+key)%uint64(len(table.keys.data)-1))
 }
 
 func (table *HashTable) locate(key string) (int, bool) {
-	base := int(hashKey(key) % uint64(len(table.slots)))
+	base := int(hashKey(key) % uint64(len(table.keys.data)))
 	step := table.step(key)
 	deleted := -1
-	for i := 0; i < len(table.slots); i++ {
-		index := (base + i*step) % len(table.slots)
+	for i := 0; i < len(table.keys.data); i++ {
+		index := (base + i*step) % len(table.keys.data)
 		table.probes++
-		slot := table.slots[index]
-		if slot.used {
-			if slot.key == key {
+		state, _ := table.states.getAt(index)
+		storedKey, _ := table.keys.getAt(index)
+		if state == "used" {
+			if storedKey == key {
 				return index, true
 			}
 			table.collisions++
-		} else if slot.deleted {
+		} else if state == "deleted" {
 			if deleted < 0 {
 				deleted = index
 			}
@@ -71,22 +80,24 @@ func isPrime(n int) bool {
 }
 
 func (table *HashTable) rehash() {
-	oldSlots := table.slots
-	capacity := len(oldSlots)*2 + 1
+	oldKeys, oldStates := table.keys, table.states
+	capacity := len(oldKeys.data)*2 + 1
 	for !isPrime(capacity) {
 		capacity++
 	}
-	table.slots = make([]hashSlot, capacity)
+	table.initialize(capacity)
 	table.count = 0
-	for _, slot := range oldSlots {
-		if slot.used {
-			table.add(slot.key)
+	for i := 0; i < len(oldKeys.data); i++ {
+		state, _ := oldStates.getAt(i)
+		if state == "used" {
+			key, _ := oldKeys.getAt(i)
+			table.add(key)
 		}
 	}
 }
 
 func (table *HashTable) add(key string) bool {
-	if (table.count+1)*10 >= len(table.slots)*7 {
+	if (table.count+1)*10 >= len(table.keys.data)*7 {
 		table.rehash()
 	}
 	index, found := table.locate(key)
@@ -97,7 +108,8 @@ func (table *HashTable) add(key string) bool {
 		table.rehash()
 		return table.add(key)
 	}
-	table.slots[index] = hashSlot{key: key, used: true}
+	table.keys.setAt(index, key)
+	table.states.setAt(index, "used")
 	table.count++
 	return true
 }
@@ -112,7 +124,8 @@ func (table *HashTable) remove(key string) bool {
 	if !found {
 		return false
 	}
-	table.slots[index] = hashSlot{deleted: true}
+	table.keys.setAt(index, "")
+	table.states.setAt(index, "deleted")
 	table.count--
 	return true
 }

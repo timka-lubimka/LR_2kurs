@@ -8,6 +8,29 @@ struct CacheEntry {
     DoubleNode *node;
 };
 
+static void moveToEnd(DoubleList& order, DoubleNode* node) {
+    if (node == order.tail) {
+        return;
+    }
+    if (node->prev) {
+        node->prev->next = node->next;
+    } else {
+        order.head = node->next;
+    }
+    if (node->next) {
+        node->next->prev = node->prev;
+    }
+    node->prev = order.tail;
+    node->next = nullptr;
+    if (order.tail) {
+        order.tail->next = node;
+    }
+    order.tail = node;
+    if (!order.head) {
+        order.head = node;
+    }
+}
+
 void lru_task(std::istream &input, std::ostream &output) {
     int capacity, commandCount;
     if (!(input >> capacity >> commandCount) || capacity < 0 || commandCount < 0) {
@@ -15,28 +38,7 @@ void lru_task(std::istream &input, std::ostream &output) {
     }
     DoubleList order;
     std::unordered_map<std::string, CacheEntry> items;
-    auto touch = [&](DoubleNode *node) {
-        if (node == order.tail) {
-            return;
-        }
-        if (node->prev) {
-            node->prev->next = node->next;
-        } else {
-            order.head = node->next;
-        }
-        if (node->next) {
-            node->next->prev = node->prev;
-        }
-        node->prev = order.tail;
-        node->next = nullptr;
-        if (order.tail) {
-            order.tail->next = node;
-        }
-        order.tail = node;
-        if (!order.head) {
-            order.head = node;
-        }
-    };
+
     for (int i = 0; i < commandCount; i++) {
         std::string operation, key, value;
         if (!(input >> operation >> key)) {
@@ -47,7 +49,7 @@ void lru_task(std::istream &input, std::ostream &output) {
             if (item == items.end()) {
                 output << "-1\n";
             } else {
-                touch(item->second.node);
+                moveToEnd(order, item->second.node);
                 output << item->second.value << '\n';
             }
         } else if (operation == "SET") {
@@ -60,7 +62,7 @@ void lru_task(std::istream &input, std::ostream &output) {
             auto item = items.find(key);
             if (item != items.end()) {
                 item->second.value = value;
-                touch(item->second.node);
+                moveToEnd(order, item->second.node);
                 continue;
             }
             if ((int)items.size() == capacity) {

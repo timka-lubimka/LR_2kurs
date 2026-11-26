@@ -5,21 +5,57 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
+	"unicode"
 )
+
+func readOperations(input *bufio.Reader) ([]string, error) {
+	// Пропускаем пробелы перед списком или счётчиком.
+	for {
+		ch, _, err := input.ReadRune()
+		if err != nil {
+			return nil, err
+		}
+		if !unicode.IsSpace(ch) {
+			input.UnreadRune()
+			break
+		}
+	}
+	first, _ := input.Peek(1)
+	if first[0] == '[' {
+		input.ReadByte()
+		list, err := input.ReadString(']')
+		if err != nil {
+			return nil, fmt.Errorf("expected closing ]")
+		}
+		list = strings.TrimSuffix(list, "]")
+		list = strings.ReplaceAll(list, ",", " ")
+		return strings.Fields(list), nil
+	}
+	var count int
+	if _, err := fmt.Fscan(input, &count); err != nil || count < 0 {
+		return nil, fmt.Errorf("expected operation count or [operations]")
+	}
+	operations := []string{}
+	for i := 0; i < count; i++ {
+		var operation string
+		if _, err := fmt.Fscan(input, &operation); err != nil {
+			return nil, err
+		}
+		operations = append(operations, operation)
+	}
+	return operations, nil
+}
 
 func baseball(r io.Reader) error {
 	in := bufio.NewReader(r)
-	var operationCount int
-	if _, err := fmt.Fscan(in, &operationCount); err != nil || operationCount < 0 {
-		return fmt.Errorf("expected operation count")
+	operations, err := readOperations(in)
+	if err != nil {
+		return err
 	}
 	var scores Stack
 	var total int64
-	for i := 0; i < operationCount; i++ {
-		var operation string
-		if _, err := fmt.Fscan(in, &operation); err != nil {
-			return err
-		}
+	for _, operation := range operations {
 		switch operation {
 		case "C":
 			lastScore, ok := scores.pop()

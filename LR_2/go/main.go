@@ -1,15 +1,17 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "Usage: go run . baseball..lru_task [--file ... --query ...]")
-		os.Exit(1)
+		runMenu()
+		return
 	}
 	var err error
 	switch os.Args[1] {
@@ -43,5 +45,67 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		os.Exit(1)
+	}
+}
+
+func runMenu() {
+	input := bufio.NewReader(os.Stdin)
+	for {
+		fmt.Print("\nЛАБОРАТОРНАЯ РАБОТА №2 — ВАРИАНТ 19\n" +
+			"1. Бейсбол\n2. Множество\n3. Разбиение на группы с равной суммой\n" +
+			"4. Все подмножества\n5. Правый вид дерева\n6. Хеширование\n7. LRU-кэш\n0. Выход\nВыберите задание: ")
+		var choice int
+		_, err := fmt.Fscan(input, &choice)
+		if err == io.EOF {
+			return
+		}
+		input.ReadString('\n')
+		if err != nil {
+			fmt.Println("Введите число от 0 до 7.")
+			continue
+		}
+		switch choice {
+		case 0:
+			return
+		case 1:
+			fmt.Println("Введите список [5, 2, C, D, +] или количество операций и сами операции:")
+			err = baseball(input)
+		case 2:
+			fmt.Println("Введите имя файла множества:")
+			file, readErr := input.ReadString('\n')
+			if readErr != nil && len(file) == 0 {
+				return
+			}
+			fmt.Println("Введите SETADD значение, SETDEL значение или SET_AT значение:")
+			query, readErr := input.ReadString('\n')
+			if readErr != nil && len(query) == 0 {
+				return
+			}
+			err = set_commands(strings.TrimSpace(file), strings.TrimSpace(query))
+		case 3:
+			fmt.Println("Введите количество чисел, сумму одной группы, затем различные натуральные числа:")
+			err = set_partition(input)
+		case 4:
+			fmt.Println("Введите количество элементов (0–20), затем различные элементы:")
+			err = subsets(input)
+		case 5:
+			fmt.Println("Введите количество чисел, затем значения для вставки в дерево:")
+			err = right_view(input)
+		case 6:
+			fmt.Println("Введите десятичный ключ, количество дополнительных ключей (0, если нет), затем эти ключи:")
+			err = hash_task(input)
+		case 7:
+			fmt.Println("Введите вместимость кэша и количество команд. Затем команды SET ключ значение или GET ключ:")
+			err = lru_task(input)
+		default:
+			fmt.Println("Введите число от 0 до 7.")
+			continue
+		}
+		if err != nil {
+			fmt.Println("Ошибка:", err)
+		}
+		if choice != 2 {
+			input.ReadString('\n')
+		}
 	}
 }
