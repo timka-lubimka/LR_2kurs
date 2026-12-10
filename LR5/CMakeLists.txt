@@ -1,0 +1,42 @@
+cmake_minimum_required(VERSION 3.16)
+project(LR5_HorseRace LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_library(RaceModel STATIC src/race_model.cpp)
+target_include_directories(RaceModel PUBLIC include)
+set_target_properties(RaceModel PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+if(WIN32)
+    set(IPC_SOURCE src/ipc_windows.cpp)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(IPC_SOURCE src/ipc_linux.cpp)
+    find_package(Threads REQUIRED)
+else()
+    message(FATAL_ERROR "Supported systems: Linux and Windows")
+endif()
+
+add_library(RaceShared SHARED src/race_shared.cpp ${IPC_SOURCE})
+target_include_directories(RaceShared PUBLIC include PRIVATE src)
+target_compile_definitions(RaceShared PRIVATE RACE_SHARED_BUILD)
+target_link_libraries(RaceShared PRIVATE RaceModel)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(RaceShared PRIVATE Threads::Threads)
+endif()
+
+add_executable(Organizer src/organizer.cpp src/terminal_input.cpp src/race_screen.cpp)
+target_link_libraries(Organizer PRIVATE RaceShared RaceModel)
+
+add_executable(Horse src/horse.cpp)
+target_link_libraries(Horse PRIVATE RaceShared)
+
+if(MSVC)
+    foreach(target RaceModel RaceShared Organizer Horse)
+        target_compile_options(${target} PRIVATE /W4)
+    endforeach()
+else()
+    foreach(target RaceModel RaceShared Organizer Horse)
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endforeach()
+endif()
