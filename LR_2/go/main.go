@@ -12,6 +12,8 @@ func main() {
 	if len(os.Args) < 2 {
 		runMenu()
 		return
+		runMenu()
+		return
 	}
 	var err error
 	switch os.Args[1] {
