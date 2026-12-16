@@ -13,10 +13,14 @@ class DoublyList {
     bool empty() const noexcept;
     void push_front(std::string value);
     void push_back(std::string value);
+    bool pop_front(std::string &out);
     bool pop_back(std::string &out);
     bool insert_before(const std::string &target, const std::string &value);
     bool insert_after(const std::string &target, const std::string &value);
     bool erase(const std::string &value);
+    bool erase_before(const std::string &target);
+    bool erase_after(const std::string &target);
+    bool get(std::size_t index, std::string &out) const;
     bool contains(const std::string &value) const;
     std::deque<std::string> values(bool reverse = false) const;
     void clear() noexcept;

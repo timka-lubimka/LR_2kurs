@@ -305,3 +305,64 @@ BOOST_AUTO_TEST_CASE(hash_keeps_values_after_resize_and_removal) {
         BOOST_TEST(value.empty());
     }
 }
+
+template <typename List> void check_list_operations(List &list) {
+    std::string value = "unchanged";
+    BOOST_CHECK(!list.pop_front(value));
+    BOOST_CHECK(!list.pop_back(value));
+    BOOST_CHECK(!list.get(0, value));
+    BOOST_CHECK_EQUAL(value, "unchanged");
+    BOOST_CHECK(!list.insert_before("missing", "X"));
+    BOOST_CHECK(!list.erase_before("missing"));
+    BOOST_CHECK(!list.erase_after("missing"));
+
+    list.push_back("B");
+    BOOST_REQUIRE(list.insert_before("B", "A"));
+    list.push_back("D");
+    BOOST_REQUIRE(list.insert_before("D", "C"));
+    BOOST_CHECK(!list.insert_before("missing", "X"));
+    BOOST_REQUIRE(list.get(2, value));
+    BOOST_CHECK_EQUAL(value, "C");
+    BOOST_CHECK(!list.get(4, value));
+    BOOST_CHECK_EQUAL(value, "C");
+    BOOST_CHECK(!list.erase_before("A"));
+    BOOST_CHECK(!list.erase_after("D"));
+    BOOST_REQUIRE(list.erase_before("D"));
+    BOOST_REQUIRE(list.erase_after("A"));
+    BOOST_CHECK(list.values() == (std::deque<std::string>{"A", "D"}));
+    BOOST_REQUIRE(list.pop_back(value));
+    BOOST_CHECK_EQUAL(value, "D");
+    BOOST_REQUIRE(list.pop_front(value));
+    BOOST_CHECK_EQUAL(value, "A");
+    BOOST_CHECK(list.empty());
+
+    list.push_back("single");
+    BOOST_REQUIRE(list.pop_back(value));
+    BOOST_CHECK_EQUAL(value, "single");
+    list.push_back("same");
+    list.push_back("same");
+    BOOST_REQUIRE(list.erase_before("same"));
+    BOOST_REQUIRE(list.erase("same"));
+    list.push_back("A");
+    list.push_back("B");
+    BOOST_REQUIRE(list.erase_after("A"));
+    list.push_back("C");
+    BOOST_REQUIRE(list.erase_before("C"));
+    BOOST_REQUIRE(list.get(0, value));
+    BOOST_CHECK_EQUAL(value, "C");
+    BOOST_CHECK_EQUAL(list.size(), 1u);
+}
+
+BOOST_AUTO_TEST_CASE(singly_list_operations_from_lr1) {
+    SinglyList list;
+    check_list_operations(list);
+}
+
+BOOST_AUTO_TEST_CASE(doubly_list_operations_from_lr1) {
+    DoublyList list;
+    check_list_operations(list);
+    list.push_back("D");
+    list.push_back("E");
+    BOOST_REQUIRE(list.erase_before("E"));
+    BOOST_CHECK(list.values(true) == (std::deque<std::string>{"E", "C"}));
+}

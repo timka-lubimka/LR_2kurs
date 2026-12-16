@@ -308,3 +308,81 @@ func TestTrees(t *testing.T) {
 	b.Insert(1)
 	equalSlice(t, b.RightView(), []int{1})
 }
+
+type listOperations interface {
+	PushBack(string)
+	InsertBefore(string, string) bool
+	EraseBefore(string) bool
+	EraseAfter(string) bool
+	Erase(string) bool
+	PopFront() (string, bool)
+	PopBack() (string, bool)
+	Get(int) (string, bool)
+	Size() int
+}
+
+func TestListOperationsFromLR1(t *testing.T) {
+	check := func(t *testing.T, list listOperations) {
+		_, ok := list.PopFront()
+		equal(t, ok, false)
+		_, ok = list.PopBack()
+		equal(t, ok, false)
+		_, ok = list.Get(0)
+		equal(t, ok, false)
+		_, ok = list.Get(-1)
+		equal(t, ok, false)
+		equal(t, list.InsertBefore("missing", "X"), false)
+		equal(t, list.EraseBefore("missing"), false)
+		equal(t, list.EraseAfter("missing"), false)
+
+		list.PushBack("B")
+		equal(t, list.InsertBefore("B", "A"), true)
+		list.PushBack("D")
+		equal(t, list.InsertBefore("D", "C"), true)
+		equal(t, list.InsertBefore("missing", "X"), false)
+		value, ok := list.Get(2)
+		equal(t, ok, true)
+		equal(t, value, "C")
+		_, ok = list.Get(4)
+		equal(t, ok, false)
+		equal(t, list.EraseBefore("A"), false)
+		equal(t, list.EraseAfter("D"), false)
+		equal(t, list.EraseBefore("D"), true)
+		equal(t, list.EraseAfter("A"), true)
+		value, ok = list.PopBack()
+		equal(t, ok, true)
+		equal(t, value, "D")
+		value, ok = list.PopFront()
+		equal(t, ok, true)
+		equal(t, value, "A")
+
+		list.PushBack("single")
+		value, ok = list.PopBack()
+		equal(t, ok, true)
+		equal(t, value, "single")
+		list.PushBack("same")
+		list.PushBack("same")
+		equal(t, list.EraseBefore("same"), true)
+		equal(t, list.Erase("same"), true)
+		list.PushBack("A")
+		list.PushBack("B")
+		equal(t, list.EraseAfter("A"), true)
+		list.PushBack("C")
+		equal(t, list.EraseBefore("C"), true)
+		value, ok = list.Get(0)
+		equal(t, ok, true)
+		equal(t, value, "C")
+		equal(t, list.Size(), 1)
+	}
+	t.Run("singly", func(t *testing.T) {
+		check(t, &SinglyList{})
+	})
+	t.Run("doubly", func(t *testing.T) {
+		list := &DoublyList{}
+		check(t, list)
+		list.PushBack("D")
+		list.PushBack("E")
+		equal(t, list.EraseBefore("E"), true)
+		equalSlice(t, list.Values(true), []string{"E", "C"})
+	})
+}

@@ -458,6 +458,46 @@ func (l *DoublyList) Values(reverse bool) []string <span class="cov8" title="1">
         <span class="cov8" title="1">return a</span>
 }
 func (l *DoublyList) Clear() <span class="cov8" title="1">{ l.head = nil; l.tail = nil; l.count = 0 }</span>
+
+func (l *DoublyList) PopFront() (string, bool) <span class="cov8" title="1">{
+        if l.head == nil </span><span class="cov8" title="1">{
+                return "", false
+        }</span>
+        <span class="cov8" title="1">value := l.head.value
+        l.unlink(l.head)
+        return value, true</span>
+}
+
+func (l *DoublyList) EraseBefore(target string) bool <span class="cov8" title="1">{
+        for node := l.head; node != nil; node = node.next </span><span class="cov8" title="1">{
+                if node.value == target &amp;&amp; node.prev != nil </span><span class="cov8" title="1">{
+                        l.unlink(node.prev)
+                        return true
+                }</span>
+        }
+        <span class="cov8" title="1">return false</span>
+}
+
+func (l *DoublyList) EraseAfter(target string) bool <span class="cov8" title="1">{
+        for node := l.head; node != nil; node = node.next </span><span class="cov8" title="1">{
+                if node.value == target &amp;&amp; node.next != nil </span><span class="cov8" title="1">{
+                        l.unlink(node.next)
+                        return true
+                }</span>
+        }
+        <span class="cov8" title="1">return false</span>
+}
+
+func (l *DoublyList) Get(index int) (string, bool) <span class="cov8" title="1">{
+        if index &lt; 0 || index &gt;= l.count </span><span class="cov8" title="1">{
+                return "", false
+        }</span>
+        <span class="cov8" title="1">node := l.head
+        for i := 0; i &lt; index; i++ </span><span class="cov8" title="1">{
+                node = node.next
+        }</span>
+        <span class="cov8" title="1">return node.value, true</span>
+}
 </pre>
 		
 		<pre class="file" id="file4" style="display: none">package main
@@ -1183,7 +1223,6 @@ type singlyNode struct {
         next  *singlyNode
 }
 
-// SinglyList owns its nodes and maintains a tail for O(1) appends.
 type SinglyList struct {
         head, tail *singlyNode
         count      int
@@ -1214,11 +1253,7 @@ func (l *SinglyList) PopFront() (string, bool) <span class="cov8" title="1">{
                 return "", false
         }</span>
         <span class="cov8" title="1">v := l.head.value
-        l.head = l.head.next
-        if l.head == nil </span><span class="cov8" title="1">{
-                l.tail = nil
-        }</span>
-        <span class="cov8" title="1">l.count--
+        l.unlink(nil, l.head)
         return v, true</span>
 }
 func (l *SinglyList) Front() (string, bool) <span class="cov8" title="1">{
@@ -1253,17 +1288,9 @@ func (l *SinglyList) Erase(v string) bool <span class="cov8" title="1">{
         var p *singlyNode
         for n := l.head; n != nil; n = n.next </span><span class="cov8" title="1">{
                 if n.value == v </span><span class="cov8" title="1">{
-                        if p == nil </span><span class="cov8" title="1">{
-                                l.head = n.next
-                        }</span> else<span class="cov8" title="1"> {
-                                p.next = n.next
-                        }</span>
-                        <span class="cov8" title="1">if n == l.tail </span><span class="cov8" title="1">{
-                                l.tail = p
-                        }</span>
-                        <span class="cov8" title="1">l.count--
-                        return true</span>
-                }
+                        l.unlink(p, n)
+                        return true
+                }</span>
                 <span class="cov8" title="1">p = n</span>
         }
         <span class="cov8" title="1">return false</span>
@@ -1276,6 +1303,75 @@ func (l *SinglyList) Values() []string <span class="cov8" title="1">{
         <span class="cov8" title="1">return a</span>
 }
 func (l *SinglyList) Clear() <span class="cov8" title="1">{ l.head = nil; l.tail = nil; l.count = 0 }</span>
+
+func (l *SinglyList) unlink(previous, node *singlyNode) <span class="cov8" title="1">{
+        if previous == nil </span><span class="cov8" title="1">{
+                l.head = node.next
+        }</span> else<span class="cov8" title="1"> {
+                previous.next = node.next
+        }</span>
+        <span class="cov8" title="1">if node == l.tail </span><span class="cov8" title="1">{
+                l.tail = previous
+        }</span>
+        <span class="cov8" title="1">l.count--</span>
+}
+
+func (l *SinglyList) PopBack() (string, bool) <span class="cov8" title="1">{
+        if l.tail == nil </span><span class="cov8" title="1">{
+                return "", false
+        }</span>
+        <span class="cov8" title="1">var previous *singlyNode
+        for node := l.head; node != l.tail; node = node.next </span><span class="cov8" title="1">{
+                previous = node
+        }</span>
+        <span class="cov8" title="1">value := l.tail.value
+        l.unlink(previous, l.tail)
+        return value, true</span>
+}
+
+func (l *SinglyList) InsertBefore(target, value string) bool <span class="cov8" title="1">{
+        for link := &amp;l.head; *link != nil; link = &amp;(*link).next </span><span class="cov8" title="1">{
+                if (*link).value == target </span><span class="cov8" title="1">{
+                        *link = &amp;singlyNode{value: value, next: *link}
+                        l.count++
+                        return true
+                }</span>
+        }
+        <span class="cov8" title="1">return false</span>
+}
+
+func (l *SinglyList) EraseBefore(target string) bool <span class="cov8" title="1">{
+        var previous *singlyNode
+        for node := l.head; node != nil &amp;&amp; node.next != nil; node = node.next </span><span class="cov8" title="1">{
+                if node.next.value == target </span><span class="cov8" title="1">{
+                        l.unlink(previous, node)
+                        return true
+                }</span>
+                <span class="cov8" title="1">previous = node</span>
+        }
+        <span class="cov8" title="1">return false</span>
+}
+
+func (l *SinglyList) EraseAfter(target string) bool <span class="cov8" title="1">{
+        for node := l.head; node != nil &amp;&amp; node.next != nil; node = node.next </span><span class="cov8" title="1">{
+                if node.value == target </span><span class="cov8" title="1">{
+                        l.unlink(node, node.next)
+                        return true
+                }</span>
+        }
+        <span class="cov8" title="1">return false</span>
+}
+
+func (l *SinglyList) Get(index int) (string, bool) <span class="cov8" title="1">{
+        if index &lt; 0 || index &gt;= l.count </span><span class="cov8" title="1">{
+                return "", false
+        }</span>
+        <span class="cov8" title="1">node := l.head
+        for i := 0; i &lt; index; i++ </span><span class="cov8" title="1">{
+                node = node.next
+        }</span>
+        <span class="cov8" title="1">return node.value, true</span>
+}
 </pre>
 		
 		<pre class="file" id="file9" style="display: none">package main

@@ -115,3 +115,43 @@ func (l *DoublyList) Values(reverse bool) []string {
 	return a
 }
 func (l *DoublyList) Clear() { l.head = nil; l.tail = nil; l.count = 0 }
+
+func (l *DoublyList) PopFront() (string, bool) {
+	if l.head == nil {
+		return "", false
+	}
+	value := l.head.value
+	l.unlink(l.head)
+	return value, true
+}
+
+func (l *DoublyList) EraseBefore(target string) bool {
+	for node := l.head; node != nil; node = node.next {
+		if node.value == target && node.prev != nil {
+			l.unlink(node.prev)
+			return true
+		}
+	}
+	return false
+}
+
+func (l *DoublyList) EraseAfter(target string) bool {
+	for node := l.head; node != nil; node = node.next {
+		if node.value == target && node.next != nil {
+			l.unlink(node.next)
+			return true
+		}
+	}
+	return false
+}
+
+func (l *DoublyList) Get(index int) (string, bool) {
+	if index < 0 || index >= l.count {
+		return "", false
+	}
+	node := l.head
+	for i := 0; i < index; i++ {
+		node = node.next
+	}
+	return node.value, true
+}

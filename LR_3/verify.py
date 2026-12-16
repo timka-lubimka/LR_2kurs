@@ -28,7 +28,7 @@ os.chdir(ROOT)
 BIN = Path("bin")
 COUNTERS = BIN / "coverage"
 REPORTS = Path("otchety html")
-MODULES = sorted(Path("cpp/src").glob("*.cpp"))
+MODULES = sorted(Path("cpp/include").glob("*.cpp"))
 GO = Path("go")
 SUFFIX = ".exe" if WINDOWS else ""
 LIMIT = 85
@@ -100,7 +100,7 @@ def coverage_cpp():
     folder.mkdir(exist_ok=True)
     summary = BIN / "cpp-coverage.json"
     run(sys.executable, "-m", "gcovr", "--root", ".", "--filter",
-        r"^cpp/(?:include/|src/|main\.cpp$|benchmark\.cpp$)",
+        r"^cpp/(?:include/|main\.cpp$|benchmark\.cpp$)",
         "--html-nested", folder / "index.html", "--json-summary", summary, COUNTERS)
     data = json.loads(summary.read_text(encoding="utf-8"))
     by_file = {item["filename"]: item for item in data["files"]}

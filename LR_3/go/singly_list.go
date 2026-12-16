@@ -35,11 +35,7 @@ func (l *SinglyList) PopFront() (string, bool) {
 		return "", false
 	}
 	v := l.head.value
-	l.head = l.head.next
-	if l.head == nil {
-		l.tail = nil
-	}
-	l.count--
+	l.unlink(nil, l.head)
 	return v, true
 }
 func (l *SinglyList) Front() (string, bool) {
@@ -74,15 +70,7 @@ func (l *SinglyList) Erase(v string) bool {
 	var p *singlyNode
 	for n := l.head; n != nil; n = n.next {
 		if n.value == v {
-			if p == nil {
-				l.head = n.next
-			} else {
-				p.next = n.next
-			}
-			if n == l.tail {
-				l.tail = p
-			}
-			l.count--
+			l.unlink(p, n)
 			return true
 		}
 		p = n
@@ -97,3 +85,72 @@ func (l *SinglyList) Values() []string {
 	return a
 }
 func (l *SinglyList) Clear() { l.head = nil; l.tail = nil; l.count = 0 }
+
+func (l *SinglyList) unlink(previous, node *singlyNode) {
+	if previous == nil {
+		l.head = node.next
+	} else {
+		previous.next = node.next
+	}
+	if node == l.tail {
+		l.tail = previous
+	}
+	l.count--
+}
+
+func (l *SinglyList) PopBack() (string, bool) {
+	if l.tail == nil {
+		return "", false
+	}
+	var previous *singlyNode
+	for node := l.head; node != l.tail; node = node.next {
+		previous = node
+	}
+	value := l.tail.value
+	l.unlink(previous, l.tail)
+	return value, true
+}
+
+func (l *SinglyList) InsertBefore(target, value string) bool {
+	for link := &l.head; *link != nil; link = &(*link).next {
+		if (*link).value == target {
+			*link = &singlyNode{value: value, next: *link}
+			l.count++
+			return true
+		}
+	}
+	return false
+}
+
+func (l *SinglyList) EraseBefore(target string) bool {
+	var previous *singlyNode
+	for node := l.head; node != nil && node.next != nil; node = node.next {
+		if node.next.value == target {
+			l.unlink(previous, node)
+			return true
+		}
+		previous = node
+	}
+	return false
+}
+
+func (l *SinglyList) EraseAfter(target string) bool {
+	for node := l.head; node != nil && node.next != nil; node = node.next {
+		if node.value == target {
+			l.unlink(node, node.next)
+			return true
+		}
+	}
+	return false
+}
+
+func (l *SinglyList) Get(index int) (string, bool) {
+	if index < 0 || index >= l.count {
+		return "", false
+	}
+	node := l.head
+	for i := 0; i < index; i++ {
+		node = node.next
+	}
+	return node.value, true
+}

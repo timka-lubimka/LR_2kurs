@@ -36,6 +36,14 @@ void DoublyList::push_back(std::string v) {
     tail_ = n;
     ++size_;
 }
+bool DoublyList::pop_front(std::string &out) {
+    if (!head_) {
+        return false;
+    }
+    out = head_->value;
+    unlink(head_);
+    return true;
+}
 bool DoublyList::pop_back(std::string &out) {
     if (!tail_) {
         return false;
@@ -86,6 +94,35 @@ bool DoublyList::erase(const std::string &v) {
         }
     }
     return false;
+}
+bool DoublyList::erase_before(const std::string &target) {
+    for (auto *node = head_; node; node = node->next) {
+        if (node->value == target && node->prev) {
+            unlink(node->prev);
+            return true;
+        }
+    }
+    return false;
+}
+bool DoublyList::erase_after(const std::string &target) {
+    for (auto *node = head_; node; node = node->next) {
+        if (node->value == target && node->next) {
+            unlink(node->next);
+            return true;
+        }
+    }
+    return false;
+}
+bool DoublyList::get(std::size_t index, std::string &out) const {
+    if (index >= size_) {
+        return false;
+    }
+    auto *node = head_;
+    for (std::size_t i = 0; i < index; ++i) {
+        node = node->next;
+    }
+    out = node->value;
+    return true;
 }
 bool DoublyList::contains(const std::string &v) const {
     for (auto *n = head_; n; n = n->next) {

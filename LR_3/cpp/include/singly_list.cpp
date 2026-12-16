@@ -26,13 +26,45 @@ bool SinglyList::pop_front(std::string &out) {
     }
     auto *n = head_;
     out = n->value;
-    head_ = n->next;
-    if (!head_) {
-        tail_ = nullptr;
-    }
-    delete n;
-    --size_;
+    unlink(nullptr, n);
     return true;
+}
+void SinglyList::unlink(Node *previous, Node *node) {
+    if (previous) {
+        previous->next = node->next;
+    } else {
+        head_ = node->next;
+    }
+    if (tail_ == node) {
+        tail_ = previous;
+    }
+    delete node;
+    --size_;
+}
+bool SinglyList::pop_back(std::string &out) {
+    if (!tail_) {
+        return false;
+    }
+    Node *previous = nullptr;
+    for (auto *node = head_; node != tail_; node = node->next) {
+        previous = node;
+    }
+    out = tail_->value;
+    unlink(previous, tail_);
+    return true;
+}
+bool SinglyList::insert_before(const std::string &target, const std::string &value) {
+    Node **link = &head_;
+    while (*link) {
+        if ((*link)->value == target) {
+            std::string copy = value;
+            *link = new Node{std::move(copy), *link};
+            ++size_;
+            return true;
+        }
+        link = &(*link)->next;
+    }
+    return false;
 }
 bool SinglyList::insert_after(const std::string &target, const std::string &v) {
     for (auto *n = head_; n; n = n->next) {
@@ -53,20 +85,42 @@ bool SinglyList::erase(const std::string &v) {
     Node *prev = nullptr;
     for (auto *n = head_; n; prev = n, n = n->next) {
         if (n->value == v) {
-            if (prev) {
-                prev->next = n->next;
-            } else {
-                head_ = n->next;
-            }
-            if (tail_ == n) {
-                tail_ = prev;
-            }
-            delete n;
-            --size_;
+            unlink(prev, n);
             return true;
         }
     }
     return false;
+}
+bool SinglyList::erase_before(const std::string &target) {
+    Node *previous = nullptr;
+    for (auto *node = head_; node && node->next; node = node->next) {
+        if (node->next->value == target) {
+            unlink(previous, node);
+            return true;
+        }
+        previous = node;
+    }
+    return false;
+}
+bool SinglyList::erase_after(const std::string &target) {
+    for (auto *node = head_; node && node->next; node = node->next) {
+        if (node->value == target) {
+            unlink(node, node->next);
+            return true;
+        }
+    }
+    return false;
+}
+bool SinglyList::get(std::size_t index, std::string &out) const {
+    if (index >= size_) {
+        return false;
+    }
+    auto *node = head_;
+    for (std::size_t i = 0; i < index; ++i) {
+        node = node->next;
+    }
+    out = node->value;
+    return true;
 }
 bool SinglyList::contains(const std::string &v) const {
     for (auto *n = head_; n; n = n->next) {
